@@ -71,7 +71,10 @@ const ALL6 = (1n << 128n) - 1n;
  * Null if unreadable.
  */
 export function parseCidr(cidr) {
-  const [ip, lenRaw] = String(cidr).trim().split('/');
+  const parts = String(cidr).trim().split('/');
+  const [ip, lenRaw] = parts;
+  // Number('') is 0: an entry like "1.2.3.4/" would otherwise become /0 and match everything.
+  if (parts.length > 2 || (lenRaw !== undefined && !/^\d{1,3}$/.test(lenRaw))) return null;
   if (ip.includes(':')) {
     const base = ipv6ToBig(ip);
     if (base === null) return null;

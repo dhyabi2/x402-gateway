@@ -577,6 +577,18 @@ describe('crawlers that do not say who they are', () => {
     assert.equal(inCidrs('9.9.9.9', compileCidrs(['0.0.0.0/0'])), true);
   });
 
+  it('drops a CIDR with an empty or non-decimal prefix length instead of reading it as /0', () => {
+    for (const bad of ['1.2.3.4/', '1.2.3.0/ ', '2001:db8::/', '1.2.3.0/0x18', '1.2.3.0/1e1', '1.2.3.0/24/8', '2001:db8::/32/1']) {
+      assert.equal(parseCidr(bad), null, bad);
+    }
+    const c = compileCidrs(['51.38.0.0/16', '1.2.3.4/', '2001:db8::/']);
+    assert.equal(c.length, 1);
+    assert.equal(inCidrs('9.9.9.9', c), false);
+    assert.equal(inCidrs('2606:4700::1', c), false);
+    assert.equal(inCidrs('51.38.1.1', c), true);
+    assert.equal(parseCidr(' 10.0.0.0/8 ').mask, 0xff000000);
+  });
+
   it('reads the client address from the hop our own edge appended, never one the client seeded', () => {
     // A client that sends its own X-Forwarded-For puts a lie first; the edge appends the truth.
     assert.equal(clientIp(req('/', { headers: { 'x-forwarded-for': '1.1.1.1, 203.0.113.9' } })), '203.0.113.9');
